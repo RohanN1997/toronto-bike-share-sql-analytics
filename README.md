@@ -34,6 +34,10 @@ flowchart LR
 | What are the network-wide KPIs? | [Final KPIs](sql/09_final_kpis.sql) |
 | What should the coordinator inspect first? | [Dispatch priority queue](sql/10_dispatch_priority.sql) |
 
+| How do ranking functions handle tied shortage rates? | [Ranking comparison](sql/11_ranking_comparison.sql) |
+| Which stations show rapid inventory declines? | [Inventory decline alerts](sql/12_inventory_declines.sql) |
+| Which stations meet the recurrence threshold? | [Recurring shortages](sql/13_recurring_shortages.sql) |
+
 ## Decision rules
 - P1: currently renting and zero available vehicles.
 - P2: currently renting and one or two available vehicles.
@@ -44,6 +48,9 @@ flowchart LR
 Source: [City of Toronto Bike Share open data](https://open.toronto.ca/dataset/bike-share-toronto/). The Python collector discovers station feeds from a configurable GBFS discovery URL. Repeated captures are required for historical analysis. See [setup](SETUP.md) and [business case](docs/business_case.md).
 
 ## Evidence and limitations
-The repository contains 11 SQL scripts (one schema and ten analytical scripts) and a Python ingestion implementation. Live ingestion and MySQL execution are not yet validated; no measured shortage rates, savings or achieved service improvements are claimed. [Results report template](results/report_template.md) specifies the evidence to capture. Availability changes are not equivalent to trip demand, and irregular sampling can bias shortage rates. Redistribution decisions also require operational constraints and current conditions.
+The repository contains 14 SQL scripts (one schema and thirteen analytical scripts) and a Python ingestion implementation. Live ingestion and MySQL execution are not yet validated; no measured shortage rates, savings or achieved service improvements are claimed. [Results report template](results/report_template.md) specifies the evidence to capture. Availability changes are not equivalent to trip demand, and irregular sampling can bias shortage rates. Redistribution decisions also require operational constraints and current conditions.
+
+## Reproducible validation
+A [synthetic acceptance fixture](tests/fixture.sql) contains 96 status observations and 5 station metadata records. The [expected-results report](results/fixture_report.md) documents 72 valid renting observations and a 27.78% shortage rate for this test dataset only. Run [the MySQL acceptance check](tests/check_results.py) after loading the schema and fixture into a disposable database. These are expected values, not live Toronto findings or confirmed MySQL execution.
 
 Supplementary learning exercises are kept separately in [practice](practice/questions.md).
