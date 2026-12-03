@@ -1,22 +1,49 @@
-# Toronto Bike Share | SQL Analytics
+# Toronto Bike Share | Inventory Optimization & Operational Analytics
 
-A work-in-progress data analytics portfolio using MySQL 8 and Python to investigate bicycle availability, station shortages and redistribution opportunities in Toronto.
+**Independent portfolio case study · MySQL 8 · Python · Public GBFS data**
 
-## Business questions
-- Which stations need replenishment?
-- When are shortages most frequent?
-- Which stations experience recurring shortages?
+## Executive summary
+A decision-support system designed to help a hypothetical bike-share operations team identify empty and low-stock stations, distinguish recurring shortages from isolated readings, and prioritize replenishment investigations. This project is not affiliated with Bike Share Toronto.
 
-## Data source
-[City of Toronto Bike Share open data](https://open.toronto.ca/dataset/bike-share-toronto/). Historical availability analysis requires repeated station-status captures; availability is not equivalent to trip demand.
+## Business problem
+An empty station can prevent a customer from starting a trip. A network-wide average alone cannot tell an operations coordinator which stations require immediate attention. This project combines current inventory, historical observations and station metadata into a station-level priority queue.
 
-## Project structure
-- `sql/`: database schema and analytical queries
-- `scripts/`: data collection (planned)
-- `results/`: verified query outputs (planned)
+## Analytics architecture
 
-## Skills
-MySQL, filtering, aggregation, joins, CTEs, window functions, data quality and KPI reporting.
+```mermaid
+flowchart LR
+ A[Public GBFS feed] --> B[Python collector]
+ B --> C[MySQL station and snapshot tables]
+ C --> D[Data quality checks]
+ D --> E[Inventory and historical KPIs]
+ E --> F[Dispatch priority report]
+```
 
-## Status
-Initial SQL practice scripts are being developed. Live ingestion and MySQL execution have not yet been verified. No numerical findings are claimed until measured from collected data. Shortage thresholds are analytical assumptions, not official operating standards.
+## Business deliverables
+
+| Decision | SQL deliverable |
+|---|---|
+| Which stations are currently empty or low? | [Current availability](sql/01_low_availability.sql) |
+| What is the coverage of collected data? | [Network coverage](sql/02_network_kpis.sql) |
+| Which stations require investigation? | [Station inventory](sql/03_station_inventory.sql) |
+| Which stations have recurring shortages? | [Shortage ranking](sql/04_shortage_ranking.sql) |
+| Where might redistribution be considered? | [Inventory fill](sql/05_redistribution.sql) |
+| When are shortages observed most frequently? | [Hourly analysis](sql/06_hourly_shortages.sql) |
+| Where is available inventory changing? | [Inventory changes](sql/07_inventory_changes.sql) |
+| Are the observations reliable? | [Quality checks](sql/08_data_quality.sql) |
+| What are the network-wide KPIs? | [Final KPIs](sql/09_final_kpis.sql) |
+| What should the coordinator inspect first? | [Dispatch priority queue](sql/10_dispatch_priority.sql) |
+
+## Decision rules
+- P1: currently renting and zero available vehicles.
+- P2: currently renting and one or two available vehicles.
+- Recurring shortage: at least 24 valid observations and a shortage rate of at least 25% within the latest seven-day window.
+- Insufficient history is explicitly flagged. These are proposed analytical thresholds, not official operating standards.
+
+## Data and reproducibility
+Source: [City of Toronto Bike Share open data](https://open.toronto.ca/dataset/bike-share-toronto/). The Python collector discovers station feeds from a configurable GBFS discovery URL. Repeated captures are required for historical analysis. See [setup](SETUP.md) and [business case](docs/business_case.md).
+
+## Evidence and limitations
+The repository contains 11 SQL scripts (one schema and ten analytical scripts) and a Python ingestion implementation. Live ingestion and MySQL execution are not yet validated; no measured shortage rates, savings or achieved service improvements are claimed. [Results report template](results/report_template.md) specifies the evidence to capture. Availability changes are not equivalent to trip demand, and irregular sampling can bias shortage rates. Redistribution decisions also require operational constraints and current conditions.
+
+Supplementary learning exercises are kept separately in [practice](practice/questions.md).
