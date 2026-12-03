@@ -1,0 +1,47 @@
+name: MySQL validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: bike_share_test
+          MYSQL_USER: fixture
+          MYSQL_PASSWORD: fixture-only
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=15
+    env:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_USER: fixture
+      MYSQL_PASSWORD: fixture-only
+      MYSQL_DATABASE: bike_share_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Load schema and fixture
+        run: |
+          python - <<'PY'
+          import os, mysql.connector
+          from pathlib import Path
+          db = mysql.connector.connect(host=os.environ['MYSQL_HOST'],user=os.environ['MYSQL_USER'],password=os.environ['MYSQL_PASSWORD'],database=os.environ['MYSQL_DATABASE'])
+          cur = db.cursor()
+          for p in ['sql/00_schema.sql','tests/fixture.sql']:
+              for statement in Path(p).read_text().split(';'):
+                  if statement.strip():
+                      cur.execute(statement)
+          db.commit()
+          db.close()
+          PY
+      - run: python tests/check_results.py
